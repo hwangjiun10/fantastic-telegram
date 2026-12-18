@@ -21,3 +21,7 @@ The initial migrated EGGBOUND source is in \`backups/EGGBOUND-before-full-3D-wor
 
 ## Important
 This is a client-side static build. Progress is stored in this browser's local storage; a separate app origin has separate local data. Online accounts, cross-device saves, and server-verified multiplayer require a backend and are not part of this static Pages build.
+
+
+## Build verification
+The workflow checks the inline game JavaScript with `node --check` before publishing the repository root to GitHub Pages.
