@@ -20,7 +20,7 @@ Open the GitHub Pages URL after enabling Pages with **Settings → Pages → Bui
 The initial migrated EGGBOUND source is in \`backups/EGGBOUND-before-full-3D-world-map-2026-12-18.html\`. Keep a dated backup before major gameplay changes.
 
 ## Important
-This is a client-side static build. Progress is stored in this browser's local storage; a separate app origin has separate local data. Online accounts, cross-device saves, and server-verified multiplayer require a backend and are not part of this static Pages build.
+This is a client-side static build. Progress is stored in this browser's local storage under the standalone key `eggbound_standalone_v4`. On first launch only, the app imports an existing `eggbound_free_v3` save if present, then writes future changes only to its own key; the original save is left intact. Online accounts, cross-device saves, and server-verified multiplayer require a backend and are not part of this static Pages build.
 
 
 ## Build verification
