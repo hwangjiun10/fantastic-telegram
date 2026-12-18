@@ -25,3 +25,7 @@ This is a client-side static build. Progress is stored in this browser's local s
 
 ## Build verification
 The workflow checks the inline game JavaScript with `node --check` before publishing the repository root to GitHub Pages.
+
+
+## Deployment
+GitHub Pages deployment is configured through the repository's GitHub Actions workflow.
