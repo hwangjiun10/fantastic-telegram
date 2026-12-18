@@ -506,15 +506,17 @@
 <script>
 (()=>{
 'use strict';
-const SAVE_KEY='eggbound_free_v3';
+const SAVE_KEY='eggbound_standalone_v4';
+const STANDALONE_MIGRATION_KEY='eggbound_free_v3';
 const LEGACY_SAVE_KEY='eggbound_free_v2';
 const defaults={screen:'intro',introSeen:false,introStep:0,egg:null,personality:null,partnerName:'',hatched:false,level:1,xp:0,bond:0,gold:120,crystals:12,sparks:0,tab:'home',gardenReady:false,gardenPlanted:false,inventory:[],unlocked:['home'],explored:[],battle:null,winCount:0,lastDaily:'',dailyClaimed:false,eggBond:0,eggLight:0,eggExplored:[],worldView:'',world:{checkpoint:'ignis_gate',visited:['ignis_gate'],cleared:[],defeatedMobs:[],trainerWins:[],evoGauge:0,battle:null}};
 let state={...defaults};
 let migratedLegacy=false;
-try{const current=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(current&&typeof current==='object')state={...defaults,...current};else{const legacy=JSON.parse(localStorage.getItem(LEGACY_SAVE_KEY)||'null');if(legacy&&typeof legacy==='object'){state={...defaults,...legacy,screen:'intro',introSeen:false,introStep:0,hatched:false,eggBond:0,eggLight:0,eggExplored:[]};migratedLegacy=true;}}}catch(e){}
+let migratedStandalone=false;
+try{const current=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(current&&typeof current==='object')state={...defaults,...current};else{const previousBuild=JSON.parse(localStorage.getItem(STANDALONE_MIGRATION_KEY)||'null');if(previousBuild&&typeof previousBuild==='object'){state={...defaults,...previousBuild};migratedStandalone=true;}else{const legacy=JSON.parse(localStorage.getItem(LEGACY_SAVE_KEY)||'null');if(legacy&&typeof legacy==='object'){state={...defaults,...legacy,screen:'intro',introSeen:false,introStep:0,hatched:false,eggBond:0,eggLight:0,eggExplored:[]};migratedLegacy=true;}}}}catch(e){}
 if(state.hatched)state.screen='game';else if(state.egg&&state.partnerName)state.screen='eggQuest';else if(state.egg)state.screen='name';else state.screen='egg';
 if(!state.introSeen&&!state.hatched)state.screen='intro';
-state.eggBond=Math.max(0,Math.min(3,Number(state.eggBond||0)));state.eggLight=Math.max(0,Math.min(3,Number(state.eggLight||0)));state.eggExplored=Array.isArray(state.eggExplored)?state.eggExplored:[];state.world={...defaults.world,...(state.world||{})};['visited','cleared','defeatedMobs','trainerWins'].forEach(k=>state.world[k]=Array.isArray(state.world[k])?state.world[k]:[]);state.world.evoGauge=Math.max(0,Math.min(100,Number(state.world.evoGauge||0)));
+state.eggBond=Math.max(0,Math.min(3,Number(state.eggBond||0)));state.eggLight=Math.max(0,Math.min(3,Number(state.eggLight||0)));state.eggExplored=Array.isArray(state.eggExplored)?state.eggExplored:[];state.world={...defaults.world,...(state.world||{})};['visited','cleared','defeatedMobs','trainerWins'].forEach(k=>state.world[k]=Array.isArray(state.world[k])?state.world[k]:[]);state.world.evoGauge=Math.max(0,Math.min(100,Number(state.world.evoGauge||0)));if(migratedStandalone){try{localStorage.setItem(SAVE_KEY,JSON.stringify(state))}catch(e){}}
 let chosenEgg=state.egg||null,chosenPersonality=null,dragStart=null,rotation=0,toastTimer=null,eggFrame=0,eggGL=null,eggYaw=0.25,eggPitch=-0.08,creatureDrag=null,creatureYaw=0,creatureLoops=[],creatureContexts=[];
 const app=document.getElementById('app');
 const eggs={fire:{name:'화염의 알',element:'FIRE',desc:'용암의 심장처럼 따뜻한 빛이 맥동하는 알.',emoji:'🔥',class:'fire',body:'불꽃'},water:{name:'물결의 알',element:'WATER',desc:'깊은 바다의 숨결과 푸른 조류를 품은 알.',emoji:'💧',class:'water',body:'물결'},leaf:{name:'새싹의 알',element:'LEAF',desc:'고대 숲의 새 생명과 잎맥 무늬가 깃든 알.',emoji:'🍃',class:'leaf',body:'새싹'}};
