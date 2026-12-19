@@ -527,6 +527,43 @@
   .egg-quest-footer small{font-size:9px}
   .egg-hatch-ready{display:block;width:100%;min-width:0;min-height:48px;height:auto;font-size:13px;position:relative;z-index:6;touch-action:manipulation}
 }
+
+
+/* ===== HATCH SCREEN MOBILE FIX: reserve a separate row for the button ===== */
+@media (max-width:760px), (max-height:600px){
+  .hatch-screen{
+    box-sizing:border-box;overflow-y:auto;overflow-x:hidden;
+    align-items:flex-start;justify-content:center;
+    padding:12px 12px calc(18px + env(safe-area-inset-bottom));
+    -webkit-overflow-scrolling:touch;
+  }
+  .hatch-screen .story-box{
+    box-sizing:border-box;width:min(580px,100%);max-width:580px;
+    min-height:0;height:auto;max-height:none;overflow:visible;
+    display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
+    gap:0;padding:14px 16px 18px;margin:auto;
+  }
+  .hatch-screen .panel-kicker{font-size:8px;letter-spacing:1.4px;margin-bottom:5px}
+  .hatch-screen .story-logo{font-size:clamp(23px,5vw,34px)!important;line-height:1.2;margin:2px 0 7px}
+  .hatch-screen .story-text{font-size:clamp(10px,1.8vh,13px);line-height:1.55;margin:0 auto 6px;max-width:480px}
+  .hatch-screen .hatch-visual{
+    box-sizing:border-box;flex:0 0 clamp(96px,20vh,148px);
+    width:100%;height:clamp(96px,20vh,148px);min-height:0;max-height:none;
+    margin:3px auto 8px;overflow:visible;
+  }
+  .hatch-screen .hatch-visual .egg-canvas{
+    display:block;width:clamp(96px,19vh,138px);height:clamp(96px,19vh,138px);
+    min-width:0;min-height:0;max-width:100%;max-height:100%;
+    position:relative;z-index:1;
+  }
+  .hatch-screen [data-action="hatch"]{
+    display:block;position:relative;z-index:10;flex:0 0 auto;
+    width:min(100%,340px);min-width:0;min-height:50px;height:auto;
+    margin:0 auto 2px;padding:12px 18px;font-size:14px;
+    touch-action:manipulation;pointer-events:auto;
+  }
+}
+
 </style>
 </head>
 <body>
