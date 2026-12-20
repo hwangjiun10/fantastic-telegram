@@ -1,0 +1,40 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>EGGBOUND · 3D</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#101b30;color:white;font:16px system-ui;overflow:hidden}canvas{display:block;touch-action:none}#hud{position:absolute;top:12px;left:12px;background:#102039df;padding:12px;border-radius:12px;pointer-events:none}#controls{position:absolute;bottom:16px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:end;pointer-events:none}button{pointer-events:auto;background:#203d61;color:white;border:1px solid #80b9dc;border-radius:12px;padding:12px;font-size:16px;touch-action:none}#pad{display:grid;grid-template-columns:repeat(3,44px);gap:4px}#pad button{padding:8px}#msg{position:absolute;top:20%;width:100%;text-align:center;pointer-events:none;text-shadow:0 2px 5px black}#menu{position:absolute;inset:0;background:linear-gradient(140deg,#11243eee,#345b68dd);display:grid;place-content:center;text-align:center;gap:12px}h1{font-size:clamp(40px,8vw,90px);margin:0;color:#b9efff}small{color:#c5e5fa}#actions{display:grid;gap:6px}button:active{background:#537ba4}</style>
+<div id="hud"><b>EGGBOUND · 초원</b><br><span id="quest">알을 데리고 탐험하세요</span><br><span id="stats"></span></div><div id="msg"></div>
+<div id="controls"><div id="pad"><span></span><button data-k="w">▲</button><span></span><button data-k="a">◀</button><button data-k="s">▼</button><button data-k="d">▶</button></div><div id="actions"><button id="hit">공격</button><button id="hatch">부화</button></div></div>
+<div id="menu"><h1>EGGBOUND</h1><small>3D 탐험 프로토타입 · 초원</small><button id="start">탐험 시작</button><small>WASD / 방향키 · 모바일 방향 버튼</small></div>
+<script type="module">
+import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+const scene=new T.Scene();scene.background=new T.Color(0x9bdcf4);scene.fog=new T.FogExp2(0x9bdcf4,.012);
+const camera=new T.PerspectiveCamera(55,innerWidth/innerHeight,.1,180);
+const r=new T.WebGLRenderer({antialias:true});r.setSize(innerWidth,innerHeight);r.setPixelRatio(Math.min(devicePixelRatio,2));r.shadowMap.enabled=true;document.body.prepend(r.domElement);
+scene.add(new T.HemisphereLight(0xd8f4ff,0x53704b,2.1));const sun=new T.DirectionalLight(0xfff1d5,2.3);sun.position.set(12,25,9);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-30;sun.shadow.camera.right=30;sun.shadow.camera.top=30;sun.shadow.camera.bottom=-30;scene.add(sun);
+function mesh(g,c,x,y,z,parent=scene){let m=new T.Mesh(g,new T.MeshStandardMaterial({color:c}));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
+const ball=new T.SphereGeometry(1,16,12),box=new T.BoxGeometry(1,1,1),cone=new T.ConeGeometry(1,1,8);
+function shape(g,c,x,y,z,sx,sy,sz,p=scene){let m=mesh(g,c,x,y,z,p);m.scale.set(sx,sy,sz);return m}
+shape(box,0x72a951,0,-.22,0,100,.4,100);
+let seed=42;function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
+for(let i=0;i<100;i++){let x=(rand()-.5)*85,z=(rand()-.5)*85;if(Math.abs(x)<4||Math.hypot(x,z)<8)continue;shape(box,0x795b3e,x,.65,z,.3,1.3,.3);shape(cone,0x347b53,x,2,z,1.2,2.7,1.2);shape(cone,0x4d9561,x,2.8,z,.85,1.8,.85)}
+for(let i=0;i<160;i++){let x=(rand()-.5)*70,z=(rand()-.5)*70;shape(ball,i%3?0xe8c36c:0xe9a5b9,x,.12,z,.11,.12,.11)}
+for(let i=-4;i<=4;i++){shape(box,0xb1a58b,i*1.5,.04,-12,1.3,.1,2)}
+const player=new T.Group();scene.add(player);
+shape(ball,0x3468a8,0,1,0,.43,.65,.32,player);shape(ball,0xf3cfaa,0,1.8,0,.32,.35,.32,player);shape(ball,0x433a48,0,2.02,-.04,.36,.2,.35,player);
+let legs=[];for(let s of [-1,1]){let l=shape(box,0x293a57,s*.2,.38,0,.22,.75,.25,player);legs.push(l);shape(ball,0x568ed0,s*.48,1.15,0,.16,.43,.17,player)}
+const egg=new T.Group();scene.add(egg);shape(ball,0xe7d9a4,0,.65,0,.45,.65,.45,egg);shape(ball,0x72c4dd,0,.7,.34,.23,.16,.1,egg);egg.position.set(1,0,0);
+const enemy=new T.Group();scene.add(enemy);shape(ball,0x8c64b9,0,.6,0,.65,.6,.65,enemy);shape(cone,0xb997de,-.3,1.2,0,.2,.5,.2,enemy);shape(cone,0xb997de,.3,1.2,0,.2,.5,.2,enemy);enemy.position.set(0,0,-10);
+const partner=new T.Group();scene.add(partner);shape(ball,0x79d7eb,0,.48,0,.48,.48,.48,partner);shape(cone,0x6ab8e2,0,.95,0,.18,.4,.18,partner);partner.visible=false;
+let keys={},playing=false,won=false,hatched=false,hp=100,visits=0,cd=0,notice=0,hitAnim=0;
+const quest=document.querySelector('#quest'),stats=document.querySelector('#stats'),msg=document.querySelector('#msg');
+function say(t){msg.textContent=t;notice=2}
+document.querySelector('#start').onclick=()=>{playing=true;document.querySelector('#menu').style.display='none';say('초원을 탐험하세요')};
+function key(k,v){keys[k]=v}
+addEventListener('keydown',e=>{let k=({ArrowUp:'w',ArrowDown:'s',ArrowLeft:'a',ArrowRight:'d'})[e.key]||e.key.toLowerCase();key(k,true);if(k===' '&&!e.repeat)attack()});
+addEventListener('keyup',e=>key(({ArrowUp:'w',ArrowDown:'s',ArrowLeft:'a',ArrowRight:'d'})[e.key]||e.key.toLowerCase(),false));
+for(const b of document.querySelectorAll('[data-k]')){b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);key(b.dataset.k,true)};b.onpointerup=b.onpointercancel=()=>key(b.dataset.k,false)}
+function attack(){if(!playing||cd>0||won)return;cd=.6;hitAnim=.25;if(player.position.distanceTo(enemy.position)<3){hp=Math.max(0,hp-25);say('공격!');if(!hp){won=true;enemy.visible=false;visits++;say('승리! 부화할 수 있습니다.');quest.textContent='전투 승리 · 부화 가능'}}else say('적에게 더 가까이 가세요')}
+document.querySelector('#hit').onclick=attack;
+document.querySelector('#hatch').onclick=()=>{if(!playing)return;if(!won){say('먼저 적을 물리치세요');return}if(!hatched){hatched=true;egg.visible=false;partner.visible=true;quest.textContent='파트너 부화 완료';say('새로운 파트너가 태어났습니다!')}};
+const clock=new T.Clock();let time=0;function loop(){requestAnimationFrame(loop);let dt=Math.min(clock.getDelta(),.05);time+=dt;if(playing){let x=(keys.d?1:0)-(keys.a?1:0),z=(keys.s?1:0)-(keys.w?1:0);let n=Math.hypot(x,z);if(n){x/=n;z/=n;player.position.x=Math.max(-45,Math.min(45,player.position.x+x*dt*5));player.position.z=Math.max(-45,Math.min(45,player.position.z+z*dt*5));player.rotation.y=Math.atan2(x,z);legs[0].rotation.x=Math.sin(time*12)*.5;legs[1].rotation.x=-Math.sin(time*12)*.5}else legs.forEach(l=>l.rotation.x=0);if(hatched){partner.position.lerp(player.position.clone().add(new T.Vector3(1,0,1)),Math.min(1,dt*4));partner.position.y=Math.sin(time*4)*.08}else egg.position.lerp(player.position.clone().add(new T.Vector3(1,0,1)),Math.min(1,dt*4));if(!won){enemy.position.y=Math.sin(time*3)*.1}cd=Math.max(0,cd-dt);hitAnim=Math.max(0,hitAnim-dt);player.scale.setScalar(hitAnim>0?1.08:1);notice-=dt;if(notice<=0)msg.textContent='';stats.textContent='적 HP '+hp+'/100 · 승리 '+visits;}
+camera.position.set(player.position.x+7,9,player.position.z+11);camera.lookAt(player.position.x,1,player.position.z-2);r.render(scene,camera)}loop();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();r.setSize(innerWidth,innerHeight)});
+</script></html>
