@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'eggbound-static-world3d-v4';
+const CACHE_NAME = 'eggbound-static-illustrated-v5';
 const CORE_ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(CORE_ASSETS)).then(() => self.skipWaiting()));
