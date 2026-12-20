@@ -1007,7 +1007,7 @@ function makePaintedCanvas(T,drawFn,args){
  const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;
  const mat=new T.SpriteMaterial({map:tex,transparent:true,depthWrite:false,depthTest:true});
  const sprite=new T.Sprite(mat);sprite.center.set(.5,.06);sprite.scale.set(3.9,3.9,1);sprite.position.y=.18;
- sprite.userData.paint=(now)=>{drawFn(q,...args,now);tex.needsUpdate=true};
+ let lastTexturePaint=-1000;sprite.userData.paint=(now)=>{if(now-lastTexturePaint<48)return;lastTexturePaint=now;drawFn(q,...args,now);tex.needsUpdate=true};
  return sprite;
 }
 function initCreatureModels(){
@@ -1211,7 +1211,7 @@ function drawWorldHpBar(entity,value,max){
 }
 function setWorldHpVisible(entity,visible){if(entity?.userData?.hpBar?.sprite)entity.userData.hpBar.sprite.visible=visible}
 function flashWorldEntity(entity,now){if(!entity||entity.userData.dead)return;entity.traverse(o=>{if(!(o.isMesh||o.isSprite)||!o.material)return;const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>{if(!m.userData.baseColor&&m.color)m.userData.baseColor=m.color.clone();if(m.color&&now<(entity.userData.flashUntil||0))m.color.set(0xff3038);else if(m.color&&m.userData.baseColor)m.color.copy(m.userData.baseColor)})})}
-function flashWorldEntity(entity,now){if(!entity)return;entity.traverse(o=>{if(!o.isMesh||!o.material)return;const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>{if(!m.userData.baseColor&&m.color)m.userData.baseColor=m.color.clone();if(m.color&&now<(entity.userData.flashUntil||0))m.color.set(0xff3038);else if(m.color&&m.userData.baseColor)m.color.copy(m.userData.baseColor)})})}
+function flashWorldEntity(entity,now){if(!entity)return;entity.traverse(o=>{if(!(o.isMesh||o.isSprite)||!o.material)return;const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>{if(!m.userData.baseColor&&m.color)m.userData.baseColor=m.color.clone();if(m.color&&now<(entity.userData.flashUntil||0))m.color.set(0xff3038);else if(m.color&&m.userData.baseColor)m.color.copy(m.userData.baseColor)})})}
 function createWorldTree(T,x,z,scale=1){
  let g=new T.Group(),trunk=new T.Mesh(new T.CylinderGeometry(.18*scale,.34*scale,2.2*scale,7),makeWorldMat(T,0x72543d));trunk.position.y=1.1*scale;g.add(trunk);
  for(let i=0;i<3;i++){let crown=new T.Mesh(new T.IcosahedronGeometry((1.05-i*.15)*scale,1),makeWorldMat(T,[0x397d60,0x4c986b,0x78b878][i],0x0c3218));crown.position.set((i-1)*.35*scale,(2.25+i*.37)*scale,0);g.add(crown)}
