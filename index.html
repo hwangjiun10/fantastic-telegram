@@ -1159,14 +1159,14 @@ function createAdventureCreature(T,type,stage='baby',trainer=false,personalityId
   let badge=new T.Mesh(new T.OctahedronGeometry(.15),makeWorldMat(T,0xffdc8e,0xffb84c));badge.position.set(.22,1.12,.42);g.add(badge);g.scale.setScalar(1.15);g.userData.kind='trainer';return g;
  }
  const spec=personalityInfo(personalityId,type),canvas=document.createElement('canvas');canvas.width=512;canvas.height=512;
- const sprite=makePaintedCanvas(T,(ctx,ty,st,sp,now)=>drawIllustratedPartner(ctx,ty,st,sp,now||0,0),[type,stage,spec,0]);
+ const sprite=makePaintedCanvas(T,(ctx,ty,st,sp,now)=>drawIllustratedPartner(ctx,ty,st,sp,now||0,0),[type,stage,spec]);
  sprite.name='shared-illustrated-partner';sprite.position.y=.18;g.add(sprite);
  const ring=new T.Mesh(new T.TorusGeometry(.88,.025,8,48),new T.MeshStandardMaterial({color:new T.Color(...spec.accent),emissive:new T.Color(...spec.accent),emissiveIntensity:.65,transparent:true,opacity:.62}));ring.rotation.x=Math.PI/2;ring.position.y=.06;g.add(ring);
  g.userData.kind='partner';g.userData.model=sprite;g.userData.ring=ring;g.userData.paint=(now)=>sprite.userData.paint?.(now);return g;
 }
 function createAdventureMob(T,cp,i){
  const g=new T.Group(),element=cp.element,canvas=document.createElement('canvas');
- const sprite=makePaintedCanvas(T,(ctx,el,index,now)=>drawIllustratedMonster(ctx,el,index,now||0),[element,i,0]);
+ const sprite=makePaintedCanvas(T,(ctx,el,index,now)=>drawIllustratedMonster(ctx,el,index,now||0),[element,i]);
  sprite.name='illustrated-wild-creature';sprite.scale.set(3.1,3.1,1);sprite.position.y=.18;g.add(sprite);
  g.userData.kind='mob';g.userData.paint=(now)=>sprite.userData.paint?.(now);return g;
 }
