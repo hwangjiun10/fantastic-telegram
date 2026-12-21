@@ -296,14 +296,14 @@ for(const s of [-1,1]){
 }
 player.position.set(-1.8,0,4.8);
 
-const egg=createEgg(selected);scene.add(egg);egg.position.set(-.6,0,4.4);
+let egg=createEgg(selected);scene.add(egg);egg.position.set(-.6,0,4.4);
 const enemy=new T.Group();scene.add(enemy);
 ball(enemy,mat(0x8463b7,.42,0,0x36206c,.3),[0,.62,0],[.58,.6,.57]);
 for(const s of [-1,1]){part(enemy,cone,mat(0xc9a9f0,.4),[s*.31,1.15,.02],[.16,.35,.14],[0,0,-s*.3]);ball(enemy,mat(0xffffff,.2),[s*.2,.75,.48],[.08,.1,.04]);ball(enemy,mat(0x241a38,.12),[s*.2,.75,.515],[.04,.07,.025]);}
 enemy.position.set(0,0,-8.5);
 
 function setPreview(type){
-  if(preview){scene.remove(preview);preview.traverse(o=>{if(o.geometry)o.geometry.dispose();});}
+  if(preview){scene.remove(preview);}
   preview=makers[type]();preview.position.set(0,0,-1.1);preview.scale.setScalar(1.12);scene.add(preview);
   camera.position.set(4.5,4.1,7.4);camera.lookAt(0,1.15,-1.1);
 }
