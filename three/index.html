@@ -1,40 +1,413 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>EGGBOUND · 3D</title>
-<style>*{box-sizing:border-box}body{margin:0;background:#101b30;color:white;font:16px system-ui;overflow:hidden}canvas{display:block;touch-action:none}#hud{position:absolute;top:12px;left:12px;background:#102039df;padding:12px;border-radius:12px;pointer-events:none}#controls{position:absolute;bottom:16px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:end;pointer-events:none}button{pointer-events:auto;background:#203d61;color:white;border:1px solid #80b9dc;border-radius:12px;padding:12px;font-size:16px;touch-action:none}#pad{display:grid;grid-template-columns:repeat(3,44px);gap:4px}#pad button{padding:8px}#msg{position:absolute;top:20%;width:100%;text-align:center;pointer-events:none;text-shadow:0 2px 5px black}#menu{position:absolute;inset:0;background:linear-gradient(140deg,#11243eee,#345b68dd);display:grid;place-content:center;text-align:center;gap:12px}h1{font-size:clamp(40px,8vw,90px);margin:0;color:#b9efff}small{color:#c5e5fa}#actions{display:grid;gap:6px}button:active{background:#537ba4}</style>
-<div id="hud"><b>EGGBOUND · 초원</b><br><span id="quest">알을 데리고 탐험하세요</span><br><span id="stats"></span></div><div id="msg"></div>
-<div id="controls"><div id="pad"><span></span><button data-k="w">▲</button><span></span><button data-k="a">◀</button><button data-k="s">▼</button><button data-k="d">▶</button></div><div id="actions"><button id="hit">공격</button><button id="hatch">부화</button></div></div>
-<div id="menu"><h1>EGGBOUND</h1><small>3D 탐험 프로토타입 · 초원</small><button id="start">탐험 시작</button><small>WASD / 방향키 · 모바일 방향 버튼</small></div>
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#102b48">
+<title>EGGBOUND · 3D 탐험</title>
+<style>
+:root{color-scheme:dark;--glass:rgba(7,22,42,.78);--line:rgba(177,225,255,.28);--ice:#7ce9ff;--gold:#ffc477}
+*{box-sizing:border-box}
+html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#07172b;color:#fff;font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif}
+canvas{position:fixed;inset:0;display:block;width:100%;height:100%;touch-action:none}
+#hud{position:fixed;z-index:4;top:14px;left:14px;min-width:220px;padding:13px 16px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(135deg,rgba(7,28,52,.88),rgba(16,57,82,.72));box-shadow:0 10px 28px #06132566;backdrop-filter:blur(12px);pointer-events:none}
+#hud b{font-size:14px;letter-spacing:.14em;color:#bfeeff}#quest{font-size:13px;color:#fff;margin-top:4px}#stats{font-size:12px;color:#a8d8ed}
+#msg{position:fixed;z-index:5;top:18%;left:50%;transform:translateX(-50%);max-width:90vw;padding:10px 18px;border:1px solid #bdeaff55;border-radius:999px;background:#071b31c9;color:#effcff;font-weight:700;text-align:center;pointer-events:none;opacity:0;transition:opacity .2s;text-shadow:0 2px 5px #000}
+#msg.show{opacity:1}
+#controls{position:fixed;z-index:4;left:14px;right:14px;bottom:14px;display:flex;justify-content:space-between;align-items:end;pointer-events:none}
+#pad{display:grid;grid-template-columns:repeat(3,50px);gap:5px;pointer-events:auto}
+button{font:inherit;cursor:pointer;color:#f5fbff;border:1px solid #a8d9f577;background:linear-gradient(145deg,#245779,#13314f);box-shadow:0 5px 16px #03132666;touch-action:none}
+#pad button{width:50px;height:50px;border-radius:15px;font-size:21px;background:linear-gradient(145deg,#356b8e,#173652)}
+#actions{display:grid;gap:8px;pointer-events:auto}
+.action{min-width:94px;padding:13px 17px;border-radius:14px;font-weight:800}
+#hit{border-color:#ffbd8b88;background:linear-gradient(145deg,#b95a39,#71302d)}
+#hatch{border-color:#a6edff88;background:linear-gradient(145deg,#2c91a7,#18516f)}
+#menu{position:fixed;z-index:10;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;background:radial-gradient(ellipse at 50% 48%,rgba(9,30,54,.36),rgba(3,12,27,.82) 76%);backdrop-filter:blur(2px);text-align:center}
+#brand{font-size:clamp(38px,8vw,76px);font-weight:1000;letter-spacing:.12em;line-height:1;background:linear-gradient(180deg,#fff,#9ee9ff 55%,#4b8fb7);color:transparent;background-clip:text;text-shadow:0 8px 30px #2b9cc955}
+#tagline{margin:10px 0 18px;color:#d3efff;font-size:13px;letter-spacing:.12em}
+#panel{width:min(780px,94vw);border:1px solid #a7dfff45;border-radius:24px;padding:18px;background:linear-gradient(145deg,rgba(7,28,52,.88),rgba(15,47,70,.81));box-shadow:0 24px 80px #0009}
+#panel h2{font-size:17px;margin:0 0 5px;color:#e6f8ff}
+#panel p{font-size:12px;color:#b6d5e7;margin:0 0 14px}
+#cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.pet-card{min-width:0;padding:13px 9px 12px;border-radius:17px;border:1px solid #9ecde844;background:linear-gradient(155deg,#244968aa,#102940bb);transition:.18s}
+.pet-card.selected{border:2px solid #a6eaff;background:linear-gradient(155deg,#286184dd,#173d5c);box-shadow:0 0 0 3px #69d9ff22,0 8px 30px #42cfff22;transform:translateY(-3px)}
+.pet-card strong{display:block;font-size:14px;margin-bottom:4px}.pet-card small{font-size:11px;color:#c4ddea;line-height:1.45}
+.pet-symbol{display:grid;place-items:center;width:48px;height:48px;margin:0 auto 8px;border-radius:50%;font-size:25px;background:#d5f6ff18;border:1px solid #c8f1ff44}
+#choiceName{margin:15px 0 12px;font-size:13px;color:#d8f4ff}
+#start{min-width:210px;padding:14px 26px;border:1px solid #c7f3ff;border-radius:999px;background:linear-gradient(100deg,#39a9d1,#2b78b0 55%,#6a82cb);font-weight:900;font-size:16px;letter-spacing:.08em;box-shadow:0 8px 28px #2b9fcc55}
+#hint{font-size:11px;color:#b8d7e7;margin-top:10px}
+#touchTip{display:none}
+@media(max-width:600px){#hud{top:8px;left:8px;padding:9px 12px;min-width:175px}#controls{left:8px;right:8px;bottom:max(9px,env(safe-area-inset-bottom))}#pad{grid-template-columns:repeat(3,44px);gap:4px}#pad button{width:44px;height:44px;border-radius:13px}#panel{padding:13px 10px;border-radius:19px}#cards{gap:6px}.pet-card{padding:10px 5px}.pet-card strong{font-size:12px}.pet-card small{font-size:10px}.pet-symbol{width:40px;height:40px;font-size:22px}#tagline{margin:7px 0 12px;font-size:11px}#panel p{margin-bottom:10px}#choiceName{margin:10px 0}#start{padding:12px 22px}#touchTip{display:block;font-size:10px;color:#a9cbdc;margin-top:6px}}
+@media(min-width:850px){#controls{left:22px;right:22px;bottom:20px}#pad{opacity:.76}}
+</style>
+</head>
+<body>
+<div id="hud"><b>EGGBOUND · 초원 탐험</b><div id="quest">파트너를 선택하고 모험을 시작하세요</div><div id="stats"></div></div>
+<div id="msg"></div>
+<div id="controls">
+  <div id="pad"><span></span><button data-k="w" aria-label="앞으로">▲</button><span></span><button data-k="a" aria-label="왼쪽">◀</button><button data-k="s" aria-label="뒤로">▼</button><button data-k="d" aria-label="오른쪽">▶</button></div>
+  <div id="actions"><button class="action" id="hit">공격</button><button class="action" id="hatch">알 부화</button></div>
+</div>
+<div id="menu">
+  <div id="brand">EGGBOUND</div><div id="tagline">A LITTLE COMPANION · A GREAT ADVENTURE</div>
+  <div id="panel">
+    <h2>첫 번째 파트너를 선택하세요</h2>
+    <p>선택한 파트너의 알이 탐험을 함께하고, 첫 전투를 마치면 3D 동료로 부화합니다.</p>
+    <div id="cards">
+      <button class="pet-card selected" data-partner="water"><span class="pet-symbol">💧</span><strong>물결 파트너</strong><small>푸른 물빛 털과 유리처럼 맑은 꼬리</small></button>
+      <button class="pet-card" data-partner="fire"><span class="pet-symbol">🔥</span><strong>화염 파트너</strong><small>불꽃 갈기와 크고 풍성한 화염 꼬리</small></button>
+      <button class="pet-card" data-partner="forest"><span class="pet-symbol">🌿</span><strong>숲 파트너</strong><small>잎사귀 장식과 꽃이 피어난 숲의 정령</small></button>
+    </div>
+    <div id="choiceName">선택: 물결 파트너 · 물 속성</div>
+    <button id="start">탐험 시작</button>
+  </div>
+  <div id="hint">W A S D / 방향키로 이동 · 스페이스 또는 공격 버튼</div><div id="touchTip">모바일은 왼쪽 방향 버튼으로 이동하세요</div>
+</div>
+
 <script type="module">
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
-const scene=new T.Scene();scene.background=new T.Color(0x9bdcf4);scene.fog=new T.FogExp2(0x9bdcf4,.012);
-const camera=new T.PerspectiveCamera(55,innerWidth/innerHeight,.1,180);
-const r=new T.WebGLRenderer({antialias:true});r.setSize(innerWidth,innerHeight);r.setPixelRatio(Math.min(devicePixelRatio,2));r.shadowMap.enabled=true;document.body.prepend(r.domElement);
-scene.add(new T.HemisphereLight(0xd8f4ff,0x53704b,2.1));const sun=new T.DirectionalLight(0xfff1d5,2.3);sun.position.set(12,25,9);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-30;sun.shadow.camera.right=30;sun.shadow.camera.top=30;sun.shadow.camera.bottom=-30;scene.add(sun);
-function mesh(g,c,x,y,z,parent=scene){let m=new T.Mesh(g,new T.MeshStandardMaterial({color:c}));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
-const ball=new T.SphereGeometry(1,16,12),box=new T.BoxGeometry(1,1,1),cone=new T.ConeGeometry(1,1,8);
-function shape(g,c,x,y,z,sx,sy,sz,p=scene){let m=mesh(g,c,x,y,z,p);m.scale.set(sx,sy,sz);return m}
-shape(box,0x72a951,0,-.22,0,100,.4,100);
-let seed=42;function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
-for(let i=0;i<100;i++){let x=(rand()-.5)*85,z=(rand()-.5)*85;if(Math.abs(x)<4||Math.hypot(x,z)<8)continue;shape(box,0x795b3e,x,.65,z,.3,1.3,.3);shape(cone,0x347b53,x,2,z,1.2,2.7,1.2);shape(cone,0x4d9561,x,2.8,z,.85,1.8,.85)}
-for(let i=0;i<160;i++){let x=(rand()-.5)*70,z=(rand()-.5)*70;shape(ball,i%3?0xe8c36c:0xe9a5b9,x,.12,z,.11,.12,.11)}
-for(let i=-4;i<=4;i++){shape(box,0xb1a58b,i*1.5,.04,-12,1.3,.1,2)}
+
+const scene = new T.Scene();
+scene.background = new T.Color(0x9ccfdf);
+scene.fog = new T.FogExp2(0x9ccfdf, 0.0105);
+const camera = new T.PerspectiveCamera(48, innerWidth/innerHeight, 0.1, 180);
+const renderer = new T.WebGLRenderer({antialias:true, alpha:false});
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.65));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = T.PCFSoftShadowMap;
+renderer.outputColorSpace = T.SRGBColorSpace;
+renderer.toneMapping = T.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
+document.body.prepend(renderer.domElement);
+
+scene.add(new T.HemisphereLight(0xdff6ff, 0x435b44, 2.0));
+const sun = new T.DirectionalLight(0xffefcf, 2.8);
+sun.position.set(-13, 24, 12); sun.castShadow = true;
+sun.shadow.mapSize.set(1536,1536);
+sun.shadow.camera.left=-35; sun.shadow.camera.right=35; sun.shadow.camera.top=35; sun.shadow.camera.bottom=-35;
+sun.shadow.bias=-0.00025; scene.add(sun);
+const fill = new T.DirectionalLight(0x8bdfff,0.75); fill.position.set(10,8,-12); scene.add(fill);
+
+const mat = (color, roughness=.38, metalness=0, emissive=0x000000, emissiveIntensity=0) =>
+  new T.MeshPhysicalMaterial({color,roughness,metalness,emissive,emissiveIntensity,clearcoat:.28,clearcoatRoughness:.28});
+const M = {
+  water: {coat:mat(0x168dd1,.22,.12,0x075b9a,.18), light:mat(0x71eaff,.22,.08,0x1a9bc7,.3), pale:mat(0xd9fbff,.38), deep:mat(0x103d79,.24), eye:mat(0x041b39,.1,.08), iris:mat(0x16cfff,.18,.2,0x009bd8,.2), glow:mat(0x9af7ff,.2,.2,0x36eaff,1.2)},
+  fire: {coat:mat(0xf36a24,.3,.04,0x9c2607,.22), light:mat(0xffb333,.24,.04,0xff6a0b,.35), pale:mat(0xffefbb,.42), deep:mat(0x9c321c,.3), eye:mat(0x42170f,.1), iris:mat(0xffa323,.18,.12,0xff7900,.3), glow:mat(0xffd24e,.2,.1,0xff8b12,1.25)},
+  forest:{coat:mat(0x527b48,.46), light:mat(0x9bc96a,.38), pale:mat(0xd6dcae,.55), deep:mat(0x334e39,.48), eye:mat(0x2a1e18,.12), iris:mat(0xc68b37,.25), glow:mat(0xb9ed78,.3,.05,0x68bd3c,.65)}
+};
+const sphere = new T.SphereGeometry(1,32,24);
+const smallSphere = new T.SphereGeometry(1,20,16);
+const cone = new T.ConeGeometry(1,1,20,1);
+const cyl = new T.CylinderGeometry(1,1,1,18);
+function part(parent,geo,material,pos=[0,0,0],scale=[1,1,1],rot=[0,0,0]){
+  const o=new T.Mesh(geo,material);o.position.set(...pos);o.scale.set(...scale);o.rotation.set(...rot);
+  o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;
+}
+function ball(parent,material,pos,scale,rot){return part(parent,sphere,material,pos,scale,rot)}
+function tube(parent,points,radius,material,segments=36){
+  const curve=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)));
+  const m=new T.Mesh(new T.TubeGeometry(curve,segments,radius,10,false),material);
+  m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
+}
+function leaf(parent,material,pos,scale,rot=[0,0,0]){
+  const g=new T.SphereGeometry(1,20,14);const m=part(parent,g,material,pos,scale,rot);m.scale.y*=.55;return m;
+}
+function eyePair(root, palette, y=1.82, z=.42, size=1){
+  for(const side of [-1,1]){
+    ball(root,mat(0x12233c,.18),[side*.215*size,y,z],[.145*size,.188*size,.075*size]);
+    ball(root,palette.iris,[side*.215*size,y-.015*size,z+.059*size],[.112*size,.148*size,.052*size]);
+    ball(root,palette.eye,[side*.215*size,y-.005*size,z+.095*size],[.078*size,.112*size,.038*size]);
+    ball(root,mat(0xffffff,.1,0,0xffffff,.16),[side*.215*size-.032*size,y+.061*size,z+.13*size],[.038*size,.048*size,.018*size]);
+    ball(root,mat(0xbaf7ff,.15),[side*.215*size+.035*size,y-.055*size,z+.126*size],[.018*size,.022*size,.012*size]);
+  }
+}
+function muzzle(root,palette,y=1.52,z=.53){
+  ball(root,palette.pale,[-.095,y,z],[.145,.11,.105]);
+  ball(root,palette.pale,[.095,y,z],[.145,.11,.105]);
+  ball(root,mat(0x273448,.24),[0,y+.055,z+.105],[.055,.038,.035]);
+  tube(root,[[0,y+.025,z+.105],[0,y-.045,z+.108],[.045,y-.08,z+.1]],.012,palette.deep,10);
+}
+function flower(root,palette,at,size=1){
+  const [x,y,z]=at;
+  const center=ball(root,mat(0xffd36b,.3,0,0xffa52b,.12),[x,y,z+.05],[.06*size,.06*size,.045*size]);
+  for(let i=0;i<5;i++){const a=i*Math.PI*2/5;ball(root,palette,[x+Math.cos(a)*.095*size,y+Math.sin(a)*.095*size,z],[.075*size,.052*size,.035*size],[0,0,a]);}
+  return center;
+}
+function createWater(){
+  const p=new T.Group(), P=M.water;
+  ball(p,P.coat,[0,1.03,0],[.47,.69,.38]);                 // 둥근 몸통
+  ball(p,P.pale,[0,1.02,.315],[.31,.43,.105]);             // 밝은 배
+  const head=new T.Group();head.position.set(0,1.78,.02);p.add(head);
+  ball(head,P.coat,[0,0,0],[.64,.58,.53]);
+  ball(head,P.light,[-.38,.27,.16],[.18,.19,.14]);ball(head,P.light,[.38,.27,.16],[.18,.19,.14]);
+  ball(head,P.deep,[-.4,.29,.255],[.085,.1,.035]);ball(head,P.deep,[.4,.29,.255],[.085,.1,.035]);
+  ball(head,P.pale,[0,-.13,.45],[.31,.2,.13]);eyePair(head,P,.02,.46,1.03);muzzle(head,P,-.23,.49);
+  for(const s of [-1,1]){
+    for(let j=0;j<3;j++)tube(head,[[s*.18,-.27,.48],[s*(.34+j*.04),-.24-j*.05,.49],[s*(.48+j*.045),-.20-j*.08,.47]],.008,P.pale,9);
+  }
+  // 귀 안쪽과 이마의 물결 장식
+  ball(head,P.coat,[-.49,.43,-.02],[.18,.2,.17]);ball(head,P.coat,[.49,.43,-.02],[.18,.2,.17]);
+  ball(head,P.light,[-.49,.43,.115],[.1,.12,.055]);ball(head,P.light,[.49,.43,.115],[.1,.12,.055]);
+  tube(head,[[-.28,.48,.35],[-.12,.66,.33],[.07,.62,.32],[.22,.73,.25]],.065,P.light,24);
+  const flippers=[];
+  for(const s of [-1,1]){const f=ball(p,P.coat,[s*.48,1.03,.02],[.17,.34,.27],[0,0,s*.65]);ball(p,P.light,[s*.54,.91,.15],[.11,.14,.19]);flippers.push(f);}
+  for(const s of [-1,1]){ball(p,P.coat,[s*.22,.36,.05],[.19,.25,.21]);ball(p,P.light,[s*.22,.22,.13],[.19,.09,.24]);}
+  const tail=new T.Group();tail.position.set(.25,.7,-.23);p.add(tail);
+  tube(tail,[[0,0,0],[.38,-.02,-.15],[.67,.18,-.22],[.82,.48,-.2],[.68,.73,-.18],[.43,.82,-.12]],.16,P.coat,42);
+  tube(tail,[[.06,.02,.03],[.39,.01,-.1],[.65,.2,-.16],[.78,.48,-.15],[.65,.7,-.12]],.055,P.light,32);
+  ball(tail,P.glow,[.42,.8,-.1],[.075,.075,.075]);
+  const bubbles=new T.Group();p.add(bubbles);
+  for(let i=0;i<5;i++){const b=ball(bubbles,P.glow,[(i-2)*.19,2.25+(i%2)*.12,-.16],[.035+(i%2)*.018,.035+(i%2)*.018,.035]);b.userData.phase=i*.8;}
+  p.userData={type:'water',head,tail,flippers,bubbles};return p;
+}
+function createFire(){
+  const p=new T.Group(),P=M.fire;
+  ball(p,P.coat,[0,1.0,0],[.48,.7,.39]);
+  ball(p,P.pale,[0,1.02,.33],[.3,.44,.1]);
+  const head=new T.Group();head.position.set(0,1.76,.02);p.add(head);
+  ball(head,P.coat,[0,0,0],[.61,.57,.5]);
+  // 여우 귀: 바깥 불꽃색, 안쪽 노란색
+  for(const s of [-1,1]){
+    const ear=part(head,cone,P.coat,[s*.43,.43,-.02],[.2,.48,.18],[0,0,-s*.28]);
+    part(head,cone,P.deep,[s*.43,.43,.105],[.105,.29,.08],[0,0,-s*.28]);
+  }
+  // 불꽃 갈기: 겹쳐진 길고 날카로운 불꽃 실루엣
+  for(let i=0;i<5;i++){
+    const x=(i-2)*.19;
+    const flame=part(head,cone,i%2?P.light:P.coat,[x,.52+Math.abs(i-2)*.045,-.02],[.16,.58+(i===2?.16:0),.13],[0,0,(2-i)*.15]);
+    ball(head,P.glow,[x,.28,-.01],[.085,.12,.09]);
+  }
+  ball(head,P.pale,[0,-.13,.42],[.28,.19,.13]);
+  eyePair(head,P,.015,.445,.95);
+  ball(head,P.pale,[-.09,-.25,.47],[.13,.085,.095]);ball(head,P.pale,[.09,-.25,.47],[.13,.085,.095]);
+  ball(head,P.deep,[0,-.22,.565],[.048,.034,.025]);
+  tube(head,[[0,-.25,.55],[0,-.31,.54],[.05,-.34,.52]],.012,P.deep,10);
+  const arms=[];
+  for(const s of [-1,1]){
+    const arm=ball(p,P.coat,[s*.47,1.12,.06],[.17,.34,.2],[0,0,s*.56]);arms.push(arm);
+    for(let i=0;i<3;i++)part(p,cone,P.light,[s*(.49+i*.045),1.06-i*.1,.08],[.075,.16,.07],[0,0,s*.7]);
+    ball(p,P.light,[s*.2,.36,.07],[.2,.24,.22]);
+  }
+  // 화면에서 크게 읽히는 풍성한 불꽃 꼬리
+  const tail=new T.Group();tail.position.set(.22,.68,-.28);p.add(tail);
+  tube(tail,[[0,0,0],[.35,-.06,-.1],[.68,.08,-.18],[.87,.4,-.18],[.94,.78,-.12],[.78,1.06,-.08]],.23,P.coat,44);
+  tube(tail,[[.02,.02,.05],[.36,.01,-.02],[.69,.17,-.1],[.82,.46,-.1],[.88,.78,-.04]],.13,P.light,38);
+  tube(tail,[[.12,.07,.12],[.45,.1,.03],[.7,.3,-.01],[.76,.59,.04]],.065,P.glow,28);
+  for(let i=0;i<4;i++)part(tail,cone,i%2?P.light:P.glow,[.6+i*.08,.67+i*.12,-.02],[.11,.3,.1],[0,0,-.3+i*.18]);
+  // 발과 작은 불씨
+  for(const s of [-1,1]){ball(p,P.coat,[s*.22,.24,.04],[.19,.2,.2]);ball(p,P.light,[s*.22,.13,.14],[.19,.08,.23]);}
+  const sparks=new T.Group();p.add(sparks);
+  for(let i=0;i<9;i++){const q=ball(sparks,P.glow,[(i%3-1)*.42,1.3+(i%4)*.23,-.25],[.025,.06,.025]);q.userData.phase=i*.7;}
+  p.userData={type:'fire',head,tail,arms,sparks};return p;
+}
+function createForest(){
+  const p=new T.Group(),P=M.forest;
+  ball(p,P.deep,[0,1.0,0],[.47,.68,.38]);
+  ball(p,P.light,[0,1.03,.31],[.31,.43,.1]);
+  // 배의 작은 잎사귀 무늬
+  for(let i=0;i<3;i++)leaf(p,P.coat,[(i-1)*.13,1.08,.415],[.075,.14,.035],[0,0,(i-1)*-.3]);
+  const head=new T.Group();head.position.set(0,1.78,.02);p.add(head);
+  ball(head,P.coat,[0,0,0],[.62,.56,.5]);
+  for(const s of [-1,1]){
+    part(head,cone,P.deep,[s*.47,.38,-.04],[.21,.43,.17],[0,0,-s*.35]);
+    part(head,cone,P.pale,[s*.47,.39,.09],[.11,.25,.05],[0,0,-s*.35]);
+    leaf(head,P.light,[s*.34,.27,.32],[.14,.22,.06],[0,0,-s*.55]);
+  }
+  // 큰 호박빛 눈과 부드러운 주둥이
+  eyePair(head,P,.015,.43,1.04);muzzle(head,P,-.25,.48);
+  // 이마를 감싸는 나뭇가지와 잎 왕관
+  tube(head,[[-.53,.31,-.05],[-.4,.56,.02],[-.17,.69,.04],[0,.65,.02],[.22,.72,.02],[.46,.53,-.02]],.035,mat(0x765436,.65),28);
+  for(const [x,y,z,r] of [[-.4,.52,.06,-.7],[-.23,.69,.08,-.3],[0,.74,.07,0],[.23,.69,.08,.3],[.42,.53,.06,.7]]){
+    leaf(head,P.light,[x,y,z],[.14,.22,.07],[0,0,r]);
+  }
+  flower(head,mat(0xffa9ce,.32),[-.31,.73,.13],.8);
+  flower(head,mat(0x9edcff,.32),[.1,.79,.13],.72);
+  flower(head,mat(0xcda5ff,.32),[.38,.64,.1],.68);
+  const arms=[];
+  for(const s of [-1,1]){
+    const a=ball(p,P.deep,[s*.48,1.06,.04],[.17,.34,.2],[0,0,s*.55]);arms.push(a);
+    leaf(p,P.light,[s*.52,1.21,.11],[.13,.2,.055],[0,0,-s*.7]);
+    ball(p,P.deep,[s*.21,.31,.06],[.19,.23,.2]);
+  }
+  const tail=new T.Group();tail.position.set(-.22,.68,-.25);p.add(tail);
+  tube(tail,[[0,0,0],[-.3,.05,-.1],[-.55,.28,-.13],[-.65,.52,-.1],[-.52,.72,-.08]],.19,P.deep,36);
+  leaf(tail,P.light,[-.48,.55,-.03],[.22,.34,.08],[0,0,-.55]);
+  leaf(tail,P.coat,[-.25,.24,.04],[.16,.25,.06],[0,0,-.8]);
+  for(let i=0;i<3;i++)leaf(tail,P.light,[-.58-i*.025,.38+i*.14,.05],[.09,.17,.045],[0,0,-.8+i*.3]);
+  const motes=new T.Group();p.add(motes);
+  for(let i=0;i<7;i++){let q=ball(motes,mat(0xe4efaa,.3,0,0x9edc58,.35),[(i-3)*.14,2.15+(i%3)*.1,-.15],[.025,.025,.025]);q.userData.phase=i*.85;}
+  p.userData={type:'forest',head,tail,arms,motes};return p;
+}
+const makers={water:createWater,fire:createFire,forest:createForest};
+const displayNames={water:'물결 파트너 · 물 속성',fire:'화염 파트너 · 불 속성',forest:'숲 파트너 · 숲 속성'};
+let selected='water',preview=null,pet=null,petType='water';
+
+function createEgg(type){
+  const g=new T.Group();
+  const colors={water:mat(0x63c8ed,.22,.12,0x1689b9,.35),fire:mat(0xffa13b,.28,.05,0xdb5715,.25),forest:mat(0x86b866,.4)};
+  const accent={water:M.water.glow,fire:M.fire.glow,forest:M.forest.light}[type];
+  ball(g,colors[type],[0,.65,0],[.42,.58,.4]);
+  ball(g,accent,[0,.68,.34],[.19,.17,.055]);
+  for(let i=0;i<4;i++){const a=i*Math.PI/2;ball(g,accent,[Math.cos(a)*.24,.65+Math.sin(a)*.3,.19],[.045,.07,.025]);}
+  return g;
+}
+
+// 초원 지형과 숲
+const grass=mat(0x5f9856,.92), pathMat=mat(0xc8b887,.94), bark=mat(0x76513a,.9), leafA=mat(0x3d7950,.75), leafB=mat(0x65995a,.75);
+part(scene,new T.PlaneGeometry(110,110),grass,[0,-.24,0],[1,1,1],[-Math.PI/2,0,0]);
+part(scene,new T.PlaneGeometry(4.8,43),pathMat,[0,-.225,-15],[1,1,1],[-Math.PI/2,0,0]);
+let seed=31415;function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;}
+for(let i=0;i<105;i++){
+  let x=(rand()-.5)*88,z=(rand()-.5)*88;
+  if(Math.abs(x)<5&&z<5&&z>-30)continue;
+  const h=1.5+rand()*2.1;
+  part(scene,cyl,bark,[x,h*.45,z],[.18+rand()*.12,h*.45,.18+rand()*.12]);
+  for(let j=0;j<3;j++){const s=.72+rand()*.44;part(scene,new T.IcosahedronGeometry(1,1),j%2?leafA:leafB,[x+(rand()-.5)*.45,h*.7+j*.53,z+(rand()-.5)*.4],[s,s*.86,s]);}
+}
+for(let i=0;i<180;i++){
+  let x=(rand()-.5)*65,z=(rand()-.5)*65;
+  if(Math.abs(x)<3&&z<5&&z>-30)continue;
+  const colors=[0xffc9d8,0xffe7a2,0xb9e4ff,0xe4c5ff];
+  const bloom=mat(colors[i%4],.4);
+  part(scene,smallSphere,bloom,[x,.05,z],[.07,.07,.07]);
+  part(scene,cyl,leafA,[x,.015,z],[.018,.07,.018],[0,0,.2]);
+}
+for(let i=0;i<24;i++){
+  let x=(rand()-.5)*60,z=(rand()-.5)*60;
+  part(scene,new T.IcosahedronGeometry(1,0),mat(0x87928a,.88),[x,-.05,z],[.18+rand()*.3,.12,.2+rand()*.3]);
+}
+// 배경 공중의 작은 빛 입자
+const ambientOrbs=new T.Group();scene.add(ambientOrbs);
+for(let i=0;i<26;i++){
+  const c=mat(i%2?0xb8eeff:0xffe2a4,.22,0,i%2?0x44bfe8:0xffcb71,.7);
+  const q=ball(ambientOrbs,c,[(rand()-.5)*38,1+rand()*7,(rand()-.5)*38],[.035,.035,.035]);q.userData.phase=rand()*6.28;
+}
+
+// 플레이어 탐험가 모형
 const player=new T.Group();scene.add(player);
-shape(ball,0x3468a8,0,1,0,.43,.65,.32,player);shape(ball,0xf3cfaa,0,1.8,0,.32,.35,.32,player);shape(ball,0x433a48,0,2.02,-.04,.36,.2,.35,player);
-let legs=[];for(let s of [-1,1]){let l=shape(box,0x293a57,s*.2,.38,0,.22,.75,.25,player);legs.push(l);shape(ball,0x568ed0,s*.48,1.15,0,.16,.43,.17,player)}
-const egg=new T.Group();scene.add(egg);shape(ball,0xe7d9a4,0,.65,0,.45,.65,.45,egg);shape(ball,0x72c4dd,0,.7,.34,.23,.16,.1,egg);egg.position.set(1,0,0);
-const enemy=new T.Group();scene.add(enemy);shape(ball,0x8c64b9,0,.6,0,.65,.6,.65,enemy);shape(cone,0xb997de,-.3,1.2,0,.2,.5,.2,enemy);shape(cone,0xb997de,.3,1.2,0,.2,.5,.2,enemy);enemy.position.set(0,0,-10);
-const partner=new T.Group();scene.add(partner);shape(ball,0x79d7eb,0,.48,0,.48,.48,.48,partner);shape(cone,0x6ab8e2,0,.95,0,.18,.4,.18,partner);partner.visible=false;
-let keys={},playing=false,won=false,hatched=false,hp=100,visits=0,cd=0,notice=0,hitAnim=0;
+ball(player,mat(0x315e81,.55),[0,.92,0],[.34,.55,.28]);
+ball(player,mat(0xf0c9a0,.55),[0,1.58,.02],[.29,.31,.28]);
+ball(player,mat(0x23445e,.7),[0,1.83,-.03],[.34,.13,.31]);
+for(const s of [-1,1]){
+  ball(player,mat(0x24394b,.5),[s*.16,.38,.02],[.14,.33,.15]);
+  ball(player,mat(0xe4ba91,.5),[s*.31,1.0,.02],[.12,.25,.12],[0,0,s*.45]);
+  ball(player,mat(0x253c52,.5),[s*.17,.1,.13],[.16,.1,.22]);
+}
+player.position.set(-1.8,0,4.8);
+
+const egg=createEgg(selected);scene.add(egg);egg.position.set(-.6,0,4.4);
+const enemy=new T.Group();scene.add(enemy);
+ball(enemy,mat(0x8463b7,.42,0,0x36206c,.3),[0,.62,0],[.58,.6,.57]);
+for(const s of [-1,1]){part(enemy,cone,mat(0xc9a9f0,.4),[s*.31,1.15,.02],[.16,.35,.14],[0,0,-s*.3]);ball(enemy,mat(0xffffff,.2),[s*.2,.75,.48],[.08,.1,.04]);ball(enemy,mat(0x241a38,.12),[s*.2,.75,.515],[.04,.07,.025]);}
+enemy.position.set(0,0,-8.5);
+
+function setPreview(type){
+  if(preview){scene.remove(preview);preview.traverse(o=>{if(o.geometry)o.geometry.dispose();});}
+  preview=makers[type]();preview.position.set(0,0,-1.1);preview.scale.setScalar(1.12);scene.add(preview);
+  camera.position.set(4.5,4.1,7.4);camera.lookAt(0,1.15,-1.1);
+}
+setPreview(selected);
+
+let keys={},playing=false,won=false,hatched=false,hp=100,visits=0,cd=0,time=0,toastTimer=0;
 const quest=document.querySelector('#quest'),stats=document.querySelector('#stats'),msg=document.querySelector('#msg');
-function say(t){msg.textContent=t;notice=2}
-document.querySelector('#start').onclick=()=>{playing=true;document.querySelector('#menu').style.display='none';say('초원을 탐험하세요')};
-function key(k,v){keys[k]=v}
-addEventListener('keydown',e=>{let k=({ArrowUp:'w',ArrowDown:'s',ArrowLeft:'a',ArrowRight:'d'})[e.key]||e.key.toLowerCase();key(k,true);if(k===' '&&!e.repeat)attack()});
-addEventListener('keyup',e=>key(({ArrowUp:'w',ArrowDown:'s',ArrowLeft:'a',ArrowRight:'d'})[e.key]||e.key.toLowerCase(),false));
-for(const b of document.querySelectorAll('[data-k]')){b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);key(b.dataset.k,true)};b.onpointerup=b.onpointercancel=()=>key(b.dataset.k,false)}
-function attack(){if(!playing||cd>0||won)return;cd=.6;hitAnim=.25;if(player.position.distanceTo(enemy.position)<3){hp=Math.max(0,hp-25);say('공격!');if(!hp){won=true;enemy.visible=false;visits++;say('승리! 부화할 수 있습니다.');quest.textContent='전투 승리 · 부화 가능'}}else say('적에게 더 가까이 가세요')}
+function say(text){msg.textContent=text;msg.classList.add('show');toastTimer=2.2;}
+document.querySelectorAll('[data-partner]').forEach(button=>{
+  button.addEventListener('click',()=>{
+    selected=button.dataset.partner;
+    document.querySelectorAll('.pet-card').forEach(c=>c.classList.toggle('selected',c===button));
+    document.querySelector('#choiceName').textContent='선택: '+displayNames[selected];
+    setPreview(selected);
+  });
+});
+document.querySelector('#start').onclick=()=>{
+  if(preview){scene.remove(preview);preview=null;}
+  playing=true;document.querySelector('#menu').style.display='none';
+  petType=selected;egg=replaceEgg(egg,petType);
+  camera.position.set(player.position.x+7,8,player.position.z+11);say('초원을 탐험하고 첫 파트너의 알을 지켜주세요!');
+  quest.textContent='초원 탐험 · 첫 전투를 완료하세요';
+};
+function replaceEgg(old,type){scene.remove(old);const next=createEgg(type);next.position.copy(old.position);scene.add(next);return next;}
+function setKey(k,v){keys[k]=v;}
+addEventListener('keydown',e=>{
+  const k=({ArrowUp:'w',ArrowDown:'s',ArrowLeft:'a',ArrowRight:'d'})[e.key]||e.key.toLowerCase();
+  setKey(k,true);if(k===' '&&!e.repeat){e.preventDefault();attack();}
+});
+addEventListener('keyup',e=>setKey(({ArrowUp:'w',ArrowDown:'s',ArrowLeft:'a',ArrowRight:'d'})[e.key]||e.key.toLowerCase(),false));
+for(const b of document.querySelectorAll('[data-k]')){
+  b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);setKey(b.dataset.k,true);});
+  b.addEventListener('pointerup',()=>setKey(b.dataset.k,false));
+  b.addEventListener('pointercancel',()=>setKey(b.dataset.k,false));
+  b.addEventListener('lostpointercapture',()=>setKey(b.dataset.k,false));
+}
+function attack(){
+  if(!playing||cd>0||won)return;
+  cd=.62;
+  if(player.position.distanceTo(enemy.position)<3.2){
+    hp=Math.max(0,hp-25);say('공격 성공!');
+    if(hp===0){won=true;enemy.visible=false;visits++;quest.textContent='전투 승리 · 파트너 알을 부화하세요';say('승리! 이제 파트너를 부화할 수 있어요.');}
+  }else say('적에게 조금 더 가까이 이동하세요.');
+}
 document.querySelector('#hit').onclick=attack;
-document.querySelector('#hatch').onclick=()=>{if(!playing)return;if(!won){say('먼저 적을 물리치세요');return}if(!hatched){hatched=true;egg.visible=false;partner.visible=true;quest.textContent='파트너 부화 완료';say('새로운 파트너가 태어났습니다!')}};
-const clock=new T.Clock();let time=0;function loop(){requestAnimationFrame(loop);let dt=Math.min(clock.getDelta(),.05);time+=dt;if(playing){let x=(keys.d?1:0)-(keys.a?1:0),z=(keys.s?1:0)-(keys.w?1:0);let n=Math.hypot(x,z);if(n){x/=n;z/=n;player.position.x=Math.max(-45,Math.min(45,player.position.x+x*dt*5));player.position.z=Math.max(-45,Math.min(45,player.position.z+z*dt*5));player.rotation.y=Math.atan2(x,z);legs[0].rotation.x=Math.sin(time*12)*.5;legs[1].rotation.x=-Math.sin(time*12)*.5}else legs.forEach(l=>l.rotation.x=0);if(hatched){partner.position.lerp(player.position.clone().add(new T.Vector3(1,0,1)),Math.min(1,dt*4));partner.position.y=Math.sin(time*4)*.08}else egg.position.lerp(player.position.clone().add(new T.Vector3(1,0,1)),Math.min(1,dt*4));if(!won){enemy.position.y=Math.sin(time*3)*.1}cd=Math.max(0,cd-dt);hitAnim=Math.max(0,hitAnim-dt);player.scale.setScalar(hitAnim>0?1.08:1);notice-=dt;if(notice<=0)msg.textContent='';stats.textContent='적 HP '+hp+'/100 · 승리 '+visits;}
-camera.position.set(player.position.x+7,9,player.position.z+11);camera.lookAt(player.position.x,1,player.position.z-2);r.render(scene,camera)}loop();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();r.setSize(innerWidth,innerHeight)});
-</script></html>
+document.querySelector('#hatch').onclick=()=>{
+  if(!playing)return;
+  if(!won){say('먼저 초원의 수호 슬라임을 물리치세요.');return;}
+  if(!hatched){
+    hatched=true;scene.remove(egg);
+    pet=makers[petType]();pet.scale.setScalar(.88);scene.add(pet);
+    pet.position.copy(player.position).add(new T.Vector3(1.2,0,1.1));
+    quest.textContent=displayNames[petType]+' 부화 완료 · 함께 탐험하세요';
+    say(displayNames[petType]+'가 동료가 되었어요!');
+  }else say('파트너가 곁에서 함께 모험하고 있어요!');
+};
+
+const clock=new T.Clock();
+function animatePet(model,dt,elapsed){
+  const u=model.userData;
+  model.position.y=.06+Math.sin(elapsed*3.1)*.07;
+  if(u.tail)u.tail.rotation.y=Math.sin(elapsed*2.8)*.22;
+  if(u.head)u.head.rotation.y=Math.sin(elapsed*1.4)*.035;
+  if(u.flippers)u.flippers.forEach((f,i)=>f.rotation.z=(i===0?-1:1)*(.14+Math.sin(elapsed*5+i)*.09));
+  if(u.arms)u.arms.forEach((f,i)=>f.rotation.z=(i===0?-1:1)*(.08+Math.sin(elapsed*3.5+i)*.08));
+  const group=u.bubbles||u.sparks||u.motes;
+  if(group)group.children.forEach(q=>{q.position.y+=Math.sin(elapsed*2+q.userData.phase)*.0008;});
+}
+function frame(){
+  requestAnimationFrame(frame);
+  const dt=Math.min(clock.getDelta(),.05);time+=dt;
+  ambientOrbs.children.forEach(q=>q.position.y+=Math.sin(time*1.5+q.userData.phase)*.00045);
+  if(playing){
+    const dx=(keys.d?1:0)-(keys.a?1:0),dz=(keys.s?1:0)-(keys.w?1:0),len=Math.hypot(dx,dz);
+    if(len>0){
+      const x=dx/len,z=dz/len;
+      player.position.x=T.MathUtils.clamp(player.position.x+x*dt*5.3,-43,43);
+      player.position.z=T.MathUtils.clamp(player.position.z+z*dt*5.3,-43,43);
+      player.rotation.y=Math.atan2(x,z);
+      player.children[2].rotation.x=Math.sin(time*12)*.22;
+    }
+    if(hatched&&pet){
+      const target=player.position.clone().add(new T.Vector3(Math.sin(player.rotation.y+1)*1.15,0,Math.cos(player.rotation.y+1)*1.15));
+      pet.position.lerp(target,Math.min(1,dt*3.5));
+      pet.rotation.y=player.rotation.y+Math.sin(time*2)*.12;
+      animatePet(pet,dt,time);
+    }else{
+      const target=player.position.clone().add(new T.Vector3(1,0,1));
+      egg.position.lerp(target,Math.min(1,dt*3.5));egg.position.y=.08+Math.sin(time*2.5)*.09;egg.rotation.z=Math.sin(time*1.7)*.06;
+    }
+    if(!won)enemy.position.y=Math.sin(time*2.8)*.08;
+    cd=Math.max(0,cd-dt);stats.textContent='수호 슬라임 HP '+hp+'/100 · 전투 승리 '+visits;
+    camera.position.lerp(new T.Vector3(player.position.x+7.1,8.3,player.position.z+10.5),Math.min(1,dt*2.5));
+    camera.lookAt(player.position.x,.9,player.position.z-1.8);
+  }else if(preview){
+    animatePet(preview,dt,time);preview.rotation.y=Math.sin(time*.6)*.12;
+  }
+  if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)msg.classList.remove('show');}
+  renderer.render(scene,camera);
+}
+frame();
+addEventListener('resize',()=>{
+  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));
+});
+</script>
+</body>
+</html>
